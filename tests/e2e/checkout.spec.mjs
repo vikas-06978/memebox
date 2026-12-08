@@ -134,3 +134,45 @@ test('small add-ons are offered as their bundle in dollars, and one by one in ru
   await expect(page.locator('[data-product="filters_fifteen"]')).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+// A second site, configured the way the real one is: live keys, live mode.
+const liveTest = base.extend({
+  liveSite: async ({}, use) => {
+    const original = globalThis.fetch;
+    const env = { RAZORPAY_MODE: 'live', RAZORPAY_KEY_ID: 'rzp_live_browser', RAZORPAY_KEY_SECRET: 'browser-fixture', RAZORPAY_WEBHOOK_SECRET: 'webhook-fixture', RAZORPAY_INTERNATIONAL: 'on' };
+    let n = 0;
+    globalThis.fetch = async (url, options) => {
+      if (String(url) === 'https://api.razorpay.com/v1/orders') {
+        const body = JSON.parse(options.body);
+        return Response.json({ id: 'order_live' + (++n), amount: body.amount, currency: body.currency });
+      }
+      return original(url, options);
+    };
+    const site = await startSite({ env });
+    try { await use(site); } finally { await site.close(); globalThis.fetch = original; }
+  },
+});
+
+liveTest('a live checkout never tells the buyer their money is not real', async ({ page, liveSite }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.route('https://checkout.razorpay.com/**', route => route.fulfill({ contentType: 'text/javascript', body:
+    'window.Razorpay = class { constructor(o) { window.fixtureCheckout = o; } on() {} open() {} };' }));
+  await page.goto(liveSite.url + '/buy');
+  await expect(page.locator('#gateway-notice')).toBeVisible();
+
+  // The words on the page, which said "Test checkout. No real money is collected" while
+  // collecting real money.
+  await expect(page.locator('#gateway-title')).toHaveText('Secure checkout · Razorpay');
+  await expect(page.locator('#gateway-blurb')).not.toContainText('No real money');
+  await expect(page.locator('#gateway-notice')).not.toContainText('Test');
+
+  // And the words inside the payment window, the last thing read before paying. It said
+  // "TEST: char_bunny": the word TEST on a real payment, and an id instead of a name.
+  await page.locator('[data-product="char_bunny"]').click();
+  await expect.poll(() => page.evaluate(() => window.fixtureCheckout?.description)).toBe('Character: Bunny (yours for ever)');
+  const options = await page.evaluate(() => window.fixtureCheckout);
+  expect(options.description).not.toContain('TEST');
+  expect(options.name).toBe('MemeBox');
+  expect(options.currency).toBe('INR');
+  expect(errors).toEqual([]);
+});

@@ -15,6 +15,7 @@
   // Below this, a thing that also comes in a bundle is offered as the bundle instead.
   // In rupees nothing is hidden: UPI is one tap, and the small items sell.
   const MIN_USD = 1.99;
+  const productLabels = {};
   const inDollars = () => !!gateway && $('checkout-currency').value === 'USD';
   // The bundle that contains this item, if there is one: a product that grants the same thing
   // and more besides.
@@ -87,7 +88,7 @@
     $('choose').hidden = true; $('closed').hidden = true;
     $('order-id').textContent = o.orderId;
     const dialog = new window.Razorpay({ key: o.keyId, order_id: o.gatewayOrderId, amount: o.amount, currency: o.currency,
-      name: 'MemeBox', description: 'TEST: ' + product,
+      name: 'MemeBox', description: (o.testMode ? 'TEST: ' : '') + (productLabels[product] || product),
       handler: async result => {
         $('gateway-message').textContent = 'Verifying payment…';
         try {
@@ -237,7 +238,15 @@
     if (gateway) {
       $('gateway-notice').hidden = false;
       document.querySelector('[data-t="buy_intro"]').hidden = true;
-      document.querySelector('[data-t="buy_help"]').textContent = 'Test payments are verified automatically. Problems? Write with your order code to';
+      const testing = gateway.mode !== 'live';
+      $('gateway-title').textContent = (testing ? 'Test checkout · ' : 'Secure checkout · ') + 'Razorpay';
+      $('gateway-blurb').textContent = testing
+        ? 'No real money is collected. Your key is issued only after the server verifies payment.'
+        : 'Pay securely with Razorpay. Your key is issued only after the server verifies the payment.';
+      $('gateway-history-text').textContent = testing ? 'Previous test orders on this browser' : 'Previous orders on this browser';
+      document.querySelector('[data-t="buy_help"]').textContent = testing
+        ? 'Test payments are verified automatically. Problems? Write with your order code to'
+        : 'Payments are verified automatically. Problems or a refund? Write with your order code to';
       if (gateway.currencies.includes('USD')) {
         const option = document.createElement('option'); option.value = 'USD'; option.textContent = 'USD $'; $('checkout-currency').append(option);
       }
@@ -254,6 +263,7 @@
       } catch { /* Storage is optional. */ }
     }
     const box = $('products');
+    for (const [id, p] of Object.entries(c.products || {})) productLabels[id] = p.name;
     renderProducts(c.products || {});
     function renderProducts(products) {
     box.textContent = '';
