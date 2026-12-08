@@ -35,7 +35,7 @@ export const PRODUCTS = Object.freeze({
   ...characterProducts,
   ...cosmeticProducts,
   chars_eight: Object.freeze({ name: 'All 8 purchasable characters (yours for ever)', inr: 199, usd: 4.99, pictureSlots: 0, unlimited: false, proSeconds: 0, maxSeconds: 0, addons: Object.freeze(Object.keys(CHARACTER_PRICES).map((id) => `character:${id}`)) }),
-  filters_fifteen: Object.freeze({ name: 'All 15 Pro filters (yours for ever)', inr: 249, usd: 5.99, pictureSlots: 0, unlimited: false, proSeconds: 0, maxSeconds: 0, addons: Object.freeze(COSMETIC_DRAFTS.filters.map((id) => `filter:${id}`)) }),
+  filters_fifteen: Object.freeze({ name: 'All 15 Pro filters (yours for ever)', inr: 99, usd: 4.99, pictureSlots: 0, unlimited: false, proSeconds: 0, maxSeconds: 0, addons: Object.freeze(COSMETIC_DRAFTS.filters.map((id) => `filter:${id}`)) }),
   outfits_three: Object.freeze({ name: 'All 3 Pro costumes (yours for ever)', inr: 79, usd: 2.49, pictureSlots: 0, unlimited: false, proSeconds: 0, maxSeconds: 0, addons: Object.freeze(COSMETIC_DRAFTS.outfits.map((id) => `outfit:${id}`)) }),
   // Retain closed products so previously created orders can be fulfilled correctly.
   char_unicorn: Object.freeze({ name: 'Character: Unicorn (legacy purchase)', inr: 49, usd: 1.99, pictureSlots: 0, unlimited: false, proSeconds: 0, maxSeconds: 0, addons: Object.freeze(['character:unicorn']), closed: true }),

@@ -364,7 +364,7 @@ test('the local public catalog uses authoritative server prices and excludes Max
     assert.equal(product.inr,PRODUCTS[id].inr,id+' INR');assert.equal(product.usd,PRODUCTS[id].usd,id+' USD');assert.equal(product.closed,!!PRODUCTS[id].closed,id+' availability');
   }
   assert.equal(MemeShop.products.filter_vintage.closed,false);
-  assert.equal(MemeShop.products.filters_fifteen.inr,249);
+  assert.equal(MemeShop.products.filters_fifteen.inr,99); // matches the live site
   assert.equal(MemeShop.products.outfits_three.inr,79);
   assert.equal(MemeShop.products.filter_prism,undefined);
 });
