@@ -125,6 +125,18 @@ test('small add-ons are offered as their bundle in dollars, and one by one in ru
   // Time passes have no bundle to fall back on, so they stay whatever the currency.
   await expect(page.locator('[data-product="pass_pro_30"]')).toBeVisible();
 
+  // A bundle is named for what it grants. "has addons" once meant "is a character", so the
+  // filter and costume bundles were headed "Character: Filters_fifteen" and described as
+  // sitting in the corner reacting to sounds.
+  const card = id => page.locator('#products .product').filter({ has: page.locator(`[data-product="${id}"]`) });
+  await expect(card('filters_fifteen')).toContainText('All 15 Pro filters');
+  await expect(card('filters_fifteen')).not.toContainText('Character');
+  await expect(card('filters_fifteen')).not.toContainText('corner');
+  await expect(card('outfits_three')).toContainText('All 3 Pro costumes');
+  await expect(card('outfits_three')).not.toContainText('Character');
+  // Real characters keep their own wording.
+  await expect(card('chars_eight')).not.toContainText('chars_eight');
+
   // And the choice is not one-way.
   await page.locator('#checkout-currency').selectOption('INR');
   await expect(page.locator('[data-product="filter_vintage"]')).toBeVisible();
