@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self'; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://static.cloudflareinsights.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
@@ -13,11 +13,11 @@
 # advance, so frame-src and form-action must not be a closed list or the payment dies last step.
 # Comments stay out of the block below: an indented line in _headers is read as a header.
 /buy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://checkout.razorpay.com https://*.razorpay.com; frame-src https:; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com; img-src 'self' data: https://*.razorpay.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' https:; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://checkout.razorpay.com https://*.razorpay.com; frame-src https:; connect-src 'self' https://static.cloudflareinsights.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com; img-src 'self' data: https://*.razorpay.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' https:; frame-ancestors 'none'
 
 /phonk
   X-Robots-Tag: noindex
-  Content-Security-Policy: default-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self'; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://static.cloudflareinsights.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
 /assets/*
   Cache-Control: public, max-age=86400
@@ -28,9 +28,9 @@
 /music-room
   Access-Control-Allow-Origin: *
   X-Robots-Tag: noindex
-  Content-Security-Policy: default-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://static.cloudflareinsights.com; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
 /music-room/*
   Access-Control-Allow-Origin: *
   X-Robots-Tag: noindex
-  Content-Security-Policy: default-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://static.cloudflareinsights.com; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
