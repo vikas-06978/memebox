@@ -8,7 +8,10 @@
   X-Robots-Tag: noindex
 
 /buy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://checkout.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  # Razorpay Checkout talks to more than api.razorpay.com (lumberjack.razorpay.com among them).
+  # Naming them one by one silently blocked part of the payment provider's own script, so the
+  # whole of razorpay.com is allowed here, and only here.
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://checkout.razorpay.com https://*.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com; img-src 'self' data: https://*.razorpay.com; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://*.razorpay.com; frame-ancestors 'none'
 
 /phonk
   X-Robots-Tag: noindex

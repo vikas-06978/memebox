@@ -8,6 +8,7 @@
   let orderId = /^MB[A-HJ-NP-Z2-9]{10}$/.test(params.get('order') || '') ? params.get('order') : '';
   let pollTimer = 0;
   let gateway = null, gatewayOrder = null, buying = false, sdkReady = null;
+  let products = {};
   let historyOrders = [], gatewayTimer = 0, statusAttempts = 0;
   const storageKey = 'memebox-test-checkout';
   async function checkout(body) {
@@ -68,7 +69,7 @@
     $('choose').hidden = true; $('closed').hidden = true;
     $('order-id').textContent = o.orderId;
     const dialog = new window.Razorpay({ key: o.keyId, order_id: o.gatewayOrderId, amount: o.amount, currency: o.currency,
-      name: 'MemeBox', description: 'TEST: ' + product,
+      name: 'MemeBox', description: (products[product] && products[product].name) || product,
       handler: async result => {
         $('gateway-message').textContent = 'Verifying payment…';
         try {
@@ -215,10 +216,11 @@
   Promise.all([fetch('/api/config').then((r) => r.json()), translations]).then(([c]) => {
     if (!c.payments) { $('closed').hidden = false; $('choose').hidden = true; return; }
     gateway = c.checkout;
+    products = c.products || {};
     if (gateway) {
       $('gateway-notice').hidden = false;
       document.querySelector('[data-t="buy_intro"]').hidden = true;
-      document.querySelector('[data-t="buy_help"]').textContent = 'Test payments are verified automatically. Problems? Write with your order code to';
+      document.querySelector('[data-t="buy_help"]').textContent = 'Payments are verified automatically. Problems or a refund? Write with your order code to';
       if (gateway.currencies.includes('USD')) {
         const option = document.createElement('option'); option.value = 'USD'; option.textContent = 'USD $'; $('checkout-currency').append(option);
       }
