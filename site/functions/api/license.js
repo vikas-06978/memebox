@@ -32,7 +32,9 @@ export async function onRequest({ request, env }) {
   await env.DB.prepare('UPDATE licenses SET last_seen = ? WHERE key = ?').bind(new Date().toISOString().slice(0, 10), key).run();
   // `spend`: seconds of time pass used since the last report (the extension counts them while in a call).
   const used = body && Number.isFinite(Number(body.spend)) ? Number(body.spend) : 0;
+  // Which pass was running. Anything else is treated as "not said", and falls back to Max first.
+  const tier = body && (body.tier === 'pro' || body.tier === 'max') ? body.tier : '';
   if (used > 0 && signedPassesEnabled(env) && env.PASS_LEGACY_REPORTS === 'off') return json({ ok: false, error: 'Use a signed pass session.' }, 409, CORS);
-  const fresh = used > 0 && row.status === 'active' ? await spendPassTime(env.DB, row, used) : row;
+  const fresh = used > 0 && row.status === 'active' ? await spendPassTime(env.DB, row, used, tier) : row;
   return json({ ok: true, license: { ...licenseView(fresh), ...(signedPassesEnabled(env) ? { usageProtocol: 'signed-v1' } : {}) } }, 200, CORS);
 }

@@ -123,12 +123,22 @@ export async function addPassTime(db, key, { proSeconds = 0, maxSeconds = 0 }) {
 // The extension reports seconds of pass it used (Pro Max is spent first). At most 10 minutes per report, so one
 // call can never drain a key; the answer is the new balance.
 export const MAX_SPEND_PER_CALL = 600;
-export async function spendPassTime(db, row, seconds) {
-  let s = Math.max(0, Math.min(MAX_SPEND_PER_CALL, Math.floor(Number(seconds)) || 0));
+// `tier` says which pass was running: 'pro' or 'max'. Take the time from that balance, because
+// the two are not interchangeable -- a Pro Max hour costs more than a Pro hour, and spending it
+// on a Pro pass quietly charges someone for the dearer thing.
+// Without a tier (an older extension, which does not send one) the old order is kept: Max first.
+export async function spendPassTime(db, row, seconds, tier = '') {
+  const s = Math.max(0, Math.min(MAX_SPEND_PER_CALL, Math.floor(Number(seconds)) || 0));
   if (!s) return row;
   // SQL reads the current balance, even if another device spent time after the caller's read.
-  await db.prepare("UPDATE licenses SET pro_seconds = MAX(0, pro_seconds - MAX(0, ? - max_seconds)), max_seconds = MAX(0, max_seconds - ?) WHERE key = ? AND status = 'active'")
-    .bind(s, s, row.key).run();
+  if (tier === 'pro') {
+    await db.prepare("UPDATE licenses SET pro_seconds = MAX(0, pro_seconds - ?) WHERE key = ? AND status = 'active'").bind(s, row.key).run();
+  } else if (tier === 'max') {
+    await db.prepare("UPDATE licenses SET max_seconds = MAX(0, max_seconds - ?) WHERE key = ? AND status = 'active'").bind(s, row.key).run();
+  } else {
+    await db.prepare("UPDATE licenses SET pro_seconds = MAX(0, pro_seconds - MAX(0, ? - max_seconds)), max_seconds = MAX(0, max_seconds - ?) WHERE key = ? AND status = 'active'")
+      .bind(s, s, row.key).run();
+  }
   return getLicense(db, row.key);
 }
 
