@@ -9,6 +9,25 @@
   let pollTimer = 0;
   let gateway = null, gatewayOrder = null, buying = false, sdkReady = null;
   let historyOrders = [], gatewayTimer = 0, statusAttempts = 0;
+  // Abroad a purchase means typing a card number, waiting for the bank's one-time code, and
+  // giving a phone number first. That work is the same whether the item costs $0.49 or $5, so
+  // nobody does it for $0.49: of 19 dollar checkouts started in three days, none was paid.
+  // Below this, a thing that also comes in a bundle is offered as the bundle instead.
+  // In rupees nothing is hidden: UPI is one tap, and the small items sell.
+  const MIN_USD = 1.99;
+  const inDollars = () => !!gateway && $('checkout-currency').value === 'USD';
+  // The bundle that contains this item, if there is one: a product that grants the same thing
+  // and more besides.
+  function bundleFor(id, products) {
+    const own = (products[id] || {}).addons || [];
+    if (own.length !== 1) return null;
+    for (const [otherId, other] of Object.entries(products)) {
+      if (otherId === id) continue;
+      const addons = other.addons || [];
+      if (addons.length > 1 && addons.includes(own[0])) return otherId;
+    }
+    return null;
+  }
   const storageKey = 'memebox-test-checkout';
   async function checkout(body) {
     const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -223,13 +242,8 @@
         const option = document.createElement('option'); option.value = 'USD'; option.textContent = 'USD $'; $('checkout-currency').append(option);
       }
       if (params.get('currency') === 'USD' && gateway.currencies.includes('USD')) $('checkout-currency').value = 'USD';
-      $('checkout-currency').addEventListener('change', () => {
-        for (const card of document.querySelectorAll('#products .product')) {
-          const button = card.querySelector('button'); const p = c.products[button.dataset.product];
-          const text = $('checkout-currency').value === 'USD' ? '$' + p.usd.toFixed(2) : '₹' + p.inr;
-          card.querySelector('.price').textContent = text; button.textContent = T('buy_for', text);
-        }
-      });
+      // Which products are offered depends on the currency, so redraw rather than retitle.
+      $('checkout-currency').addEventListener('change', () => renderProducts(c.products || {}));
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
         historyOrders = (Array.isArray(saved) ? saved : [saved]).filter(validReceipt).slice(0, 100);
@@ -240,7 +254,13 @@
       } catch { /* Storage is optional. */ }
     }
     const box = $('products');
-    for (const [id, p] of Object.entries(c.products || {})) {
+    renderProducts(c.products || {});
+    function renderProducts(products) {
+    box.textContent = '';
+    let hidden = 0;
+    for (const [id, p] of Object.entries(products)) {
+      // Sold as part of its bundle in dollars, so the bundle's own card is the only one shown.
+      if (inDollars() && p.usd < MIN_USD && bundleFor(id, products)) { hidden++; continue; }
       const isPass = p.proSeconds > 0 || p.maxSeconds > 0;
       const isChar = Array.isArray(p.addons) && p.addons.length > 0;
       const b = document.createElement('button');
@@ -263,6 +283,13 @@
       price.textContent = cardPrice;
       card.append(h, price, d, b);
       box.append(card);
+    }
+    if (hidden) {
+      const note = document.createElement('p');
+      note.className = 'muted small';
+      note.textContent = 'Small add-ons are sold in their bundles here. Switch to ₹ to buy them one by one.';
+      box.append(note);
+    }
     }
     if (orderId && !gateway) refresh();
     else if (wanted && (c.products || {})[wanted]) buy(wanted); // came from a Buy button on /pricing

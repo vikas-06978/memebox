@@ -101,3 +101,36 @@ test('multiple purchases retain separate recovery receipts on this browser', asy
   await page.locator('#gateway-history').selectOption(firstOrder);
   await expect(page.locator('#key')).toHaveText(firstKey);
 });
+
+test('small add-ons are offered as their bundle in dollars, and one by one in rupees', async ({ page, site }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto(site.url + '/buy');
+  await expect(page.locator('#gateway-notice')).toBeVisible();
+
+  // In rupees a UPI payment is one tap, so every small thing is worth selling on its own.
+  await expect(page.locator('[data-product="filter_vintage"]')).toBeVisible();
+  await expect(page.locator('[data-product="char_bunny"]')).toBeVisible();
+  await expect(page.locator('[data-product="filters_fifteen"]')).toBeVisible();
+
+  // In dollars the same purchase means a card number and a one-time code from the bank, which
+  // nobody does for a $0.49 filter: the small ones give way to the bundle that contains them.
+  await page.locator('#checkout-currency').selectOption('USD');
+  await expect(page.locator('[data-product="filter_vintage"]')).toHaveCount(0);
+  await expect(page.locator('[data-product="char_bunny"]')).toHaveCount(0);
+  await expect(page.locator('[data-product="outfit_hoodie"]')).toHaveCount(0);
+  await expect(page.locator('[data-product="filters_fifteen"]')).toBeVisible();
+  await expect(page.locator('[data-product="chars_eight"]')).toBeVisible();
+  await expect(page.locator('#products')).toContainText('Switch to ₹');
+
+  // Time passes have no bundle to fall back on, so they stay whatever the currency.
+  await expect(page.locator('[data-product="pass_pro_30"]')).toBeVisible();
+
+  // And the choice is not one-way.
+  await page.locator('#checkout-currency').selectOption('INR');
+  await expect(page.locator('[data-product="filter_vintage"]')).toBeVisible();
+  await expect(page.locator('#products')).not.toContainText('Switch to ₹');
+
+  // The bundle still buys: hiding a card must not break the one that is left.
+  await expect(page.locator('[data-product="filters_fifteen"]')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
