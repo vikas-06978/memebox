@@ -1,0 +1,19 @@
+HTTP/1.1 200 OK
+Date: Tue, 08 Dec 2026 10:50:11 GMT
+Content-Type: text/html; charset=utf-8
+Connection: keep-alive
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=NZ%2BsU4qTFHtdOwYO2zW7Dj04EnIl7Bzw7L8Cul4vOy8gq3bo4TYZDkJh5soTeORUbNJuZs2PwSe1yc39OLAZ0b4lGCMKHP06El9qGDKme3xr9xksB%2F34d%2FL5CjAraqz7C7JCJT%2FnT8TQOQM%3D"}]}
+Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+Access-Control-Allow-Origin: *
+Cache-Control: public, max-age=0, must-revalidate
+content-security-policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/ https://www.googletagmanager.com https://challenges.cloudflare.com https://checkout.razorpay.com https://sdk.cashfree.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com https://api.razorpay.com https://checkout.razorpay.com https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com; connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.google.com/g/collect https://api.razorpay.com https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com; img-src 'self' https://www.google-analytics.com https://region1.google-analytics.com data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' https://api.razorpay.com https://sandbox.cashfree.com https://payments-test.cashfree.com; frame-ancestors 'none'
+content-security-policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/ https://checkout.razorpay.com https://sdk.cashfree.com; frame-src https://api.razorpay.com https://checkout.razorpay.com https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com; connect-src 'self' https://api.razorpay.com https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' https://api.razorpay.com https://sandbox.cashfree.com https://payments-test.cashfree.com; frame-ancestors 'none'
+permissions-policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-robots-tag: noindex, follow
+Server: cloudflare
+cf-cache-status: DYNAMIC
+CF-RAY: a66b352a0a40a0b7-MRS
+alt-svc: h3=":443"; ma=86400
+

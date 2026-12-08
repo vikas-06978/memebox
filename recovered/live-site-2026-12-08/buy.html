@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/assets/site.css?v=75904172f26c">
+  <script src="/assets/prefs.js?v=b6500aa5fb71"></script>
+<!-- SEO:START (written by npm run seo; edit tools/seo.mjs instead) -->
+  <title>MemeBox checkout: software passes and permanent items</title>
+  <meta name="description" content="Review MemeBox software passes and permanent items. Pay securely with Razorpay in the displayed currency. Software access follows verified payment.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://memebox.site/buy">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MemeBox">
+  <meta property="og:title" content="MemeBox checkout: software passes and permanent items">
+  <meta property="og:description" content="Review MemeBox software passes and permanent items. Pay securely with Razorpay in the displayed currency. Software access follows verified payment.">
+  <meta property="og:url" content="https://memebox.site/buy">
+  <meta property="og:image" content="https://memebox.site/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="MemeBox checkout: software passes and permanent items">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MemeBox checkout: software passes and permanent items">
+  <meta name="twitter:description" content="Review MemeBox software passes and permanent items. Pay securely with Razorpay in the displayed currency. Software access follows verified payment.">
+  <meta name="twitter:image" content="https://memebox.site/assets/og-card.png">
+  <meta name="twitter:image:alt" content="MemeBox checkout: software passes and permanent items">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://memebox.site/buy#page",
+      "url": "https://memebox.site/buy",
+      "name": "MemeBox checkout: software passes and permanent items",
+      "description": "Review MemeBox software passes and permanent items. Pay securely with Razorpay in the displayed currency. Software access follows verified payment.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://memebox.site/#site"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "MemeBox",
+          "item": "https://memebox.site/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "MemeBox checkout: software passes and permanent items",
+          "item": "https://memebox.site/buy"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+<!-- SEO:END -->
+</head>
+<body class="page-bg" data-no-festival-news>
+  <main class="wrap narrow">
+    <header class="page-head">
+      <a href="/" class="brand"><img src="/assets/icon.png" alt="" width="36" height="36"> MemeBox</a>
+      <h1 data-t="buy_title">Get more from MemeBox</h1>
+      <p class="muted" data-t="buy_intro">Choose a software pass or eligible permanent item. Payment availability is shown below; test checkout uses simulated payments only.</p>
+    </header>
+
+    <p><a href="/music-room/season-packs.html#festival-shop">Festival shop</a> · <a href="/purchases">Your purchases &amp; expiry</a></p>
+    <p id="closed" class="error" hidden data-t="buy_closed">Payments aren't open yet. Please check back soon.</p>
+    <section id="gateway-notice" class="card" hidden>
+      <h2 id="gateway-title">Test checkout</h2>
+      <p id="gateway-description">Your license is available after payment is verified.</p>
+      <label class="field">Currency <select id="checkout-currency"><option value="INR">INR ₹</option></select></label>
+      <div id="checkout-license-slot"></div>
+      <div id="checkout-details" hidden>
+      <h2 id="selected-product"></h2>
+      <label id="checkout-phone-label" class="field" hidden>Phone number required by Cashfree <input id="checkout-phone" type="tel" autocomplete="tel" maxlength="16" placeholder="10 digits, or +country code and number"><span class="muted small">Sent to Cashfree for checkout; not saved in MemeBox’s order records.</span></label>
+      <button id="checkout-continue" type="button" class="primary">Continue to payment</button>
+      <button id="checkout-back" type="button">Change plan</button>
+      </div>
+      <p id="gateway-message" role="status" aria-live="polite"></p>
+      <p id="gateway-summary" class="muted" hidden></p>
+      <label id="gateway-history-label" class="field" hidden>Your purchases on this browser <select id="gateway-history"></select></label>
+      <button id="gateway-check" type="button" hidden>Check my payment</button>
+      <button id="gateway-new" type="button" hidden>Choose another product</button>
+    </section>
+
+    <!-- Step 1: choose -->
+    <section id="choose">
+      <div id="products" class="products"></div>
+      <details id="license-choice" class="card topup">
+        <summary data-t="buy_license_choice">Existing key (optional)</summary>
+        <label class="field"><span data-t="buy_your_key">Your MemeBox key</span>
+          <input id="for-key" type="password" aria-describedby="license-choice-help license-choice-error" placeholder="MBX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="for-key-toggle" type="button" aria-pressed="false">Show key</button>
+        <button id="for-key-new" type="button" data-t="buy_use_new_key">Use a new key</button>
+        <p id="license-choice-help" class="muted small">Use an active key to add this purchase to your license. Leave the field empty to create a new license. Refunded or revoked keys cannot receive purchases.</p>
+        <p id="license-choice-error" class="error" role="alert" hidden></p>
+      </details>
+    </section>
+
+    <!-- Step 2: pay -->
+    <section id="pay" class="card" hidden>
+      <h2><span data-t="buy_pay">Pay by UPI</span> <span id="amount"></span></h2>
+      <p class="muted" id="what"></p>
+      <div class="pay-grid">
+        <canvas id="qr" width="232" height="232" aria-label="UPI QR code"></canvas>
+        <div>
+          <ol class="pay-steps">
+            <li data-t="buy_step1">Scan the QR code with any UPI app, or on a phone tap "Pay with UPI app".</li>
+            <li><span data-t="buy_step2">Check the amount and pay. Keep this note:</span> <b id="note"></b></li>
+            <li data-t="buy_step3">Copy the UPI transaction ID (12 digits, also called UTR or reference number) from your UPI app.</li>
+          </ol>
+          <p><a id="upi-link" class="button primary" data-t="buy_app">Pay with UPI app</a></p>
+        </div>
+      </div>
+      <form id="claim" novalidate>
+        <label class="field"><span data-t="buy_utr">UPI transaction ID (UTR)</span>
+          <input id="utr" inputmode="numeric" maxlength="16" placeholder="412345678901" autocomplete="off">
+        </label>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button type="submit" class="primary" data-t="buy_paid">I've paid</button>
+      </form>
+    </section>
+
+    <!-- Step 3: status -->
+    <section id="status" class="card" hidden>
+      <h2 id="status-title"></h2>
+      <p id="status-text"></p>
+      <p id="key-purchase" class="muted" hidden></p>
+      <div id="key-box" hidden>
+        <p class="keybox"><code id="key"></code> <button type="button" id="copy" data-t="buy_copy">Copy</button></p>
+        <p><a class="button primary" id="activate-key" href="/activate" data-t="buy_activate_key" hidden>Activate your key</a></p>
+        <p class="muted small" data-t="buy_activate_hint">Copy your key, then open the activation screen and paste it into MemeBox.</p>
+      </div>
+      <p class="muted small"><span data-t="buy_order">Order</span> <code id="order-id"></code>. <span data-t="buy_keep">Keep this page's address to come back later.</span></p>
+    </section>
+
+    <section class="card how-pro">
+      <h2 data-t="buy_how">How to use your key</h2>
+      <ol>
+        <li data-t="buy_how1">Open MemeBox Options (the ⚙️ in the 😂 panel).</li>
+        <li data-t="buy_how2">Find "MemeBox Pro", paste your key and press Activate.</li>
+        <li data-t="buy_how3">Open the 😂 panel in a call and press "Start my pass".</li>
+      </ol>
+      <p class="muted small"><span data-t="buy_help">Payments are checked by hand, usually within a few hours. Problems? Write with your order code to</span> <a href="mailto:memebox.help@gmail.com">memebox.help@gmail.com</a></p>
+    </section>
+    <footer class="foot"><a href="/terms" data-t="foot_terms">Terms</a> · <a href="/privacy" data-t="foot_privacy">Privacy</a> <div class="prefs" data-prefs></div></footer>
+  </main>
+  <script src="/assets/vendor/qrcode.js?v=79ec86f82856"></script>
+  <script src="/assets/buy.js?v=f011020b6675"></script>
+</body>
+</html>
