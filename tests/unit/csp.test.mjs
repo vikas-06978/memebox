@@ -64,3 +64,16 @@ test('no test or sandbox payment host is allowed anywhere', () => {
   // The live site still allows sandbox.cashfree.com and payments-test.cashfree.com.
   assert.doesNotMatch(headers, /sandbox\.|payments-test\./, 'a sandbox payment host is allowed');
 });
+
+test('every indented line in _headers is a header, not a comment', () => {
+  // Cloudflare reads an indented line as "Name: value". Five comment lines were once put inside
+  // the /buy block to explain the policy, and the block stopped applying: the buy page lost its
+  // Content-Security-Policy and Razorpay Checkout would not load at all. Comments belong at the
+  // left margin, above the path they describe.
+  for (const [i, line] of headers.split('\n').entries()) {
+    if (!line.startsWith(' ') && !line.startsWith('\t')) continue;
+    if (!line.trim()) continue;
+    assert.doesNotMatch(line.trim(), /^#/, `_headers line ${i + 1} is a comment inside a block`);
+    assert.match(line.trim(), /^[A-Za-z0-9-]+:\s*\S/, `_headers line ${i + 1} is not "Name: value"`);
+  }
+});
