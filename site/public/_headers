@@ -8,7 +8,12 @@
   X-Robots-Tag: noindex
 
 /buy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://checkout.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  # Razorpay Checkout calls more hosts than api.razorpay.com: lumberjack.razorpay.com on every
+  # open, and others as a payment proceeds. Naming them one at a time left the provider's own
+  # script blocked in every buyer's browser, so razorpay.com is allowed as a whole, here only.
+  # Card payments also hand the buyer to their bank for 3-D Secure, which is not a razorpay.com
+  # host: form-action and frame-src must not shut that out, or the payment dies at the last step.
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://checkout.razorpay.com https://*.razorpay.com; frame-src https: ; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com; img-src 'self' data: https://*.razorpay.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' https: ; frame-ancestors 'none'
 
 /phonk
   X-Robots-Tag: noindex
