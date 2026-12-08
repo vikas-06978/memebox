@@ -6,17 +6,22 @@
 import { PRODUCTS, newOrderId, newLicenseKey, cleanKey, getLicense } from './shop.js';
 import { sha256Hex, hmacHex, safeEqual } from './security.js';
 
-// 'test', 'live', or '' when the mode is missing or not one we know.
+// 'test', 'live', or '' when it cannot be told.
+//
+// The key id is the ground truth: an rzp_live_ key only works against live, an rzp_test_ key only
+// against the sandbox. So the mode is read from the key, and RAZORPAY_MODE is a cross-check rather
+// than the source -- set it and it must agree, leave it out and the key still decides.
+// Requiring it outright once turned payments off on a live site that had never needed it.
 export function gatewayMode(env) {
-  const mode = String((env && env.RAZORPAY_MODE) || '');
-  return mode === 'test' || mode === 'live' ? mode : '';
+  const fromKey = /^rzp_(test|live)_[A-Za-z0-9]+$/.exec((env && env.RAZORPAY_KEY_ID) || '');
+  if (!fromKey) return '';
+  const said = String((env && env.RAZORPAY_MODE) || '');
+  if (said && said !== fromKey[1]) return '';   // the two disagree: refuse rather than pick one
+  return fromKey[1];
 }
 
 export function gatewayEnabled(env) {
-  const mode = gatewayMode(env);
-  if (!mode) return false;
-  // The prefix has to agree with the mode: half-finished configuration must not charge anyone.
-  if (!new RegExp(`^rzp_${mode}_[A-Za-z0-9]+$`).test((env && env.RAZORPAY_KEY_ID) || '')) return false;
+  if (!gatewayMode(env)) return false;
   return !!env.RAZORPAY_KEY_SECRET && !!env.RAZORPAY_WEBHOOK_SECRET;
 }
 

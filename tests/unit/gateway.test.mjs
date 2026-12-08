@@ -19,22 +19,31 @@ async function order(env, product = 'pass_pro_60', forKey = '') {
 }
 const payment = o => ({ id: 'pay_' + crypto.randomUUID().replaceAll('-', ''), order_id: o.gatewayOrderId, amount: o.amount, currency: o.currency, status: 'captured', captured: true });
 
-test('the gateway is closed until a mode is set, and the key must match that mode', () => {
+test('the key decides the mode, and RAZORPAY_MODE only has to agree with it', () => {
   const secrets = { RAZORPAY_KEY_SECRET: 'fixture-only', RAZORPAY_WEBHOOK_SECRET: 'webhook-fixture' };
-  const live = { ...secrets, RAZORPAY_MODE: 'live', RAZORPAY_KEY_ID: 'rzp_live_fixture' };
+  const live = { ...secrets, RAZORPAY_KEY_ID: 'rzp_live_fixture' };
+
+  // An rzp_live_ key only works against live and an rzp_test_ key only against the sandbox, so
+  // the key is enough on its own. Demanding RAZORPAY_MODE as well once switched payments off on
+  // a live site that had never had the variable set.
+  assert.equal(gatewayMode(live), 'live');
+  assert.equal(gatewayEnabled(live), true);
+  assert.equal(gatewayMode({ ...secrets, RAZORPAY_KEY_ID: 'rzp_test_fixture' }), 'test');
+  assert.equal(gatewayEnabled(environment()), true);
+
+  // Saying the mode as well is allowed, and must agree. Two sources that contradict each other
+  // are a mistake, not a vote: the gateway shuts rather than guessing which one was meant.
+  assert.equal(gatewayEnabled({ ...live, RAZORPAY_MODE: 'live' }), true);
+  assert.equal(gatewayEnabled({ ...live, RAZORPAY_MODE: 'test' }), false);
+  assert.equal(gatewayEnabled({ ...secrets, RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_MODE: 'live' }), false);
+  assert.equal(gatewayEnabled({ ...live, RAZORPAY_MODE: 'sandbox' }), false);
+
+  // No key, or a key with nothing behind it, is still closed.
   assert.equal(gatewayEnabled({}), false);
   assert.equal(gatewayMode({}), '');
-  assert.equal(gatewayEnabled({ ...secrets, RAZORPAY_MODE: 'sandbox', RAZORPAY_KEY_ID: 'rzp_test_fixture' }), false);
-
-  // Both modes work when the mode and the key prefix agree.
-  assert.equal(gatewayEnabled(environment()), true);
-  assert.equal(gatewayEnabled(live), true);
-  assert.equal(gatewayMode(live), 'live');
-
-  // Half-finished configuration must never charge anyone.
-  assert.equal(gatewayEnabled({ ...secrets, RAZORPAY_MODE: 'live', RAZORPAY_KEY_ID: 'rzp_test_fixture' }), false);
-  assert.equal(gatewayEnabled({ ...secrets, RAZORPAY_MODE: 'test', RAZORPAY_KEY_ID: 'rzp_live_fixture' }), false);
-  assert.equal(gatewayEnabled({ RAZORPAY_KEY_SECRET: 'x', RAZORPAY_MODE: 'live', RAZORPAY_KEY_ID: 'rzp_live_fixture' }), false);
+  assert.equal(gatewayEnabled({ ...secrets, RAZORPAY_KEY_ID: 'pk_live_wrongshape' }), false);
+  assert.equal(gatewayEnabled({ RAZORPAY_KEY_SECRET: 'x', RAZORPAY_KEY_ID: 'rzp_live_fixture' }), false);
+  assert.equal(gatewayEnabled({ RAZORPAY_WEBHOOK_SECRET: 'x', RAZORPAY_KEY_ID: 'rzp_live_fixture' }), false);
 
   // Dollars are granted per mode: passing the sandbox says nothing about the live account.
   assert.deepEqual(gatewayCurrencies(live), ['INR']);
