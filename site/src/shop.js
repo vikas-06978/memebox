@@ -22,7 +22,7 @@ export const COSMETIC_DRAFTS = Object.freeze({
   maxFilters: Object.freeze(['cyber','comic','matrix','night','film','wave','heat','snow','prism','startrail']),
   maxOutfits: Object.freeze(['astronaut','wizard','superhero']),
 });
-const cosmeticProducts = Object.fromEntries(['filter','outfit'].flatMap(type => COSMETIC_DRAFTS[type + 's'].map(id => [type+'_'+id, Object.freeze({ name: `${cap(type)}: ${cap(id)} (yours for ever)`, inr: type === 'filter' ? 29 : 39, usd: type === 'filter' ? .99 : 1.49, pictureSlots: 0, unlimited: false, proSeconds: 0, maxSeconds: 0, addons: Object.freeze([type+':'+id]) })])));
+const cosmeticProducts = Object.fromEntries(['filter','outfit'].flatMap(type => COSMETIC_DRAFTS[type + 's'].map(id => [type+'_'+id, Object.freeze({ name: `${cap(type)}: ${cap(id)} (yours for ever)`, inr: type === 'filter' ? 9 : 39, usd: type === 'filter' ? .49 : 1.49, pictureSlots: 0, unlimited: false, proSeconds: 0, maxSeconds: 0, addons: Object.freeze([type+':'+id]) })])));
 
 export const PRODUCTS = Object.freeze({
   pass_pro_30: pass('Pro pass: 30 minutes', 9, 1.49, 1800, 0),
