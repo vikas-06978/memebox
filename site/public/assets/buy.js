@@ -238,7 +238,9 @@
     if (gateway) {
       $('gateway-notice').hidden = false;
       document.querySelector('[data-t="buy_intro"]').hidden = true;
-      const testing = gateway.mode !== 'live';
+      // Only claim a sandbox when the server says so. If the mode is unknown, assume real
+      // money: telling a paying buyer it is a test is the worse of the two mistakes.
+      const testing = gateway.mode === 'test';
       $('gateway-title').textContent = (testing ? 'Test checkout · ' : 'Secure checkout · ') + 'Razorpay';
       $('gateway-blurb').textContent = testing
         ? 'No real money is collected. Your key is issued only after the server verifies payment.'
@@ -266,40 +268,40 @@
     for (const [id, p] of Object.entries(c.products || {})) productLabels[id] = p.name;
     renderProducts(c.products || {});
     function renderProducts(products) {
-    box.textContent = '';
-    let hidden = 0;
-    for (const [id, p] of Object.entries(products)) {
-      // Sold as part of its bundle in dollars, so the bundle's own card is the only one shown.
-      if (inDollars() && p.usd < MIN_USD && bundleFor(id, products)) { hidden++; continue; }
-      const isPass = p.proSeconds > 0 || p.maxSeconds > 0;
-      const isChar = Array.isArray(p.addons) && p.addons.length > 0;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'primary';
-      const cardPrice = gateway && $('checkout-currency').value === 'USD' ? '$' + p.usd.toFixed(2) : '₹' + p.inr;
-      b.textContent = T('buy_for', cardPrice);
-      b.dataset.product = id;
-      b.addEventListener('click', () => buy(id));
-      const card = document.createElement('article');
-      card.className = 'card product' + (p.unlimited || p.maxSeconds ? ' best' : '') + (isChar ? ' char' : '');
-      const h = document.createElement('h2');
-      h.textContent = isPass ? T('buy_name_' + id) : isChar ? (id === 'chars_eight' ? T('buy_chars_all') : T('buy_char_title', id.replace(/^char_/, '').replace(/^./, (c) => c.toUpperCase()))) : p.unlimited ? 'MemeBox Pro' : T('buy_more_pics', p.pictureSlots);
-      const d = document.createElement('p');
-      d.className = 'muted';
-      d.textContent = isPass ? T(p.maxSeconds ? 'buy_pass_desc_max' : 'buy_pass_desc_pro')
-        : isChar ? T('buy_char_desc') : p.unlimited ? T('buy_pro_desc') : T('buy_pics_desc', p.pictureSlots);
-      const price = document.createElement('p');
-      price.className = 'price';
-      price.textContent = cardPrice;
-      card.append(h, price, d, b);
-      box.append(card);
-    }
-    if (hidden) {
-      const note = document.createElement('p');
-      note.className = 'muted small';
-      note.textContent = 'Small add-ons are sold in their bundles here. Switch to ₹ to buy them one by one.';
-      box.append(note);
-    }
+      box.textContent = '';
+      let hidden = 0;
+      for (const [id, p] of Object.entries(products)) {
+        // Sold as part of its bundle in dollars, so the bundle's own card is the only one shown.
+        if (inDollars() && p.usd < MIN_USD && bundleFor(id, products)) { hidden++; continue; }
+        const isPass = p.proSeconds > 0 || p.maxSeconds > 0;
+        const isChar = Array.isArray(p.addons) && p.addons.length > 0;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'primary';
+        const cardPrice = gateway && $('checkout-currency').value === 'USD' ? '$' + p.usd.toFixed(2) : '₹' + p.inr;
+        b.textContent = T('buy_for', cardPrice);
+        b.dataset.product = id;
+        b.addEventListener('click', () => buy(id));
+        const card = document.createElement('article');
+        card.className = 'card product' + (p.unlimited || p.maxSeconds ? ' best' : '') + (isChar ? ' char' : '');
+        const h = document.createElement('h2');
+        h.textContent = isPass ? T('buy_name_' + id) : isChar ? (id === 'chars_eight' ? T('buy_chars_all') : T('buy_char_title', id.replace(/^char_/, '').replace(/^./, (c) => c.toUpperCase()))) : p.unlimited ? 'MemeBox Pro' : T('buy_more_pics', p.pictureSlots);
+        const d = document.createElement('p');
+        d.className = 'muted';
+        d.textContent = isPass ? T(p.maxSeconds ? 'buy_pass_desc_max' : 'buy_pass_desc_pro')
+          : isChar ? T('buy_char_desc') : p.unlimited ? T('buy_pro_desc') : T('buy_pics_desc', p.pictureSlots);
+        const price = document.createElement('p');
+        price.className = 'price';
+        price.textContent = cardPrice;
+        card.append(h, price, d, b);
+        box.append(card);
+      }
+      if (hidden) {
+        const note = document.createElement('p');
+        note.className = 'muted small';
+        note.textContent = 'Small add-ons are sold in their bundles here. Switch to ₹ to buy them one by one.';
+        box.append(note);
+      }
     }
     if (orderId && !gateway) refresh();
     else if (wanted && (c.products || {})[wanted]) buy(wanted); // came from a Buy button on /pricing
