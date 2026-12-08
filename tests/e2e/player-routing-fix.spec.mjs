@@ -59,7 +59,7 @@ test('product details and preview links select the specific item instead of open
   const page=await context.newPage();await page.goto(`chrome-extension://${extensionId}/plans.html#filters`);
   const teal=page.locator('#product-filter_teal');
   await teal.getByRole('link',{name:'Item details & availability'}).click();
-  await expect(teal.locator('.availability')).toContainText('₹29');
+  await expect(teal.locator('.availability')).toContainText('₹9');
   await expect(teal.locator('.availability')).toContainText('Checkout is not open');
   await teal.getByRole('link',{name:'Preview Teal',exact:true}).click();
   await expect(page.locator('#filter')).toHaveValue('teal');

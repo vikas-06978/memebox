@@ -223,8 +223,8 @@ test('pricing page: rupees in India mode with Buy links to /buy, dollars elsewhe
   await expect(page.locator('#passes-max a.button').nth(1)).toHaveAttribute('href', '/buy?product=pass_max_180');
   await expect(page.locator('.char-card .pass-price').first()).toHaveText('₹29');
   await expect(page.locator('.char-card.all .pass-price')).toHaveText('₹199');
-  await expect(page.locator('#filter-grid .cosmetic-card').first().locator('.pass-price')).toHaveText('₹29');
-  await expect(page.locator('#filter-grid .cosmetic-card.all .pass-price')).toHaveText('₹249');
+  await expect(page.locator('#filter-grid .cosmetic-card').first().locator('.pass-price')).toHaveText('₹9');
+  await expect(page.locator('#filter-grid .cosmetic-card.all .pass-price')).toHaveText('₹99');
   await expect(page.locator('#outfit-grid .cosmetic-card.all .pass-price')).toHaveText('₹79');
   await expect(page.locator('#usd-note')).toBeHidden();
   await page.screenshot({ path: 'tests/.tmp/pricing-inr.png', fullPage: true });
