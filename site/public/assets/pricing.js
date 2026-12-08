@@ -35,12 +35,19 @@
   let checkoutCurrencies = ['INR'];
   const canBuy = () => checkoutCurrencies.includes(cur.toUpperCase());
   const buyLink = id => '/buy?product=' + id + (cur === 'usd' ? '&currency=USD' : '');
+  // Paying abroad means a card number and the bank's one-time code, which nobody does for a
+  // $0.49 filter. The item still shows -- this page is the catalogue, and people should see what
+  // exists -- but in dollars the way to buy it is its bundle, which /buy offers for the same reason.
+  const MIN_USD = 1.99;
+  const soldOnItsOwn = (id, p, bundle) => id === bundle || cur !== 'usd' || Number(p.usd) >= MIN_USD;
 
   const money = (p) => (cur === 'inr' ? '₹' + p.inr : '$' + Number(p.usd).toFixed(2));
 
   function render() {
     for (const b of document.querySelectorAll('.seg-btn')) b.setAttribute('aria-pressed', String(b.dataset.cur === cur));
     document.getElementById('usd-note').hidden = cur !== 'usd' || canBuy();
+    // Only when buying works: otherwise the note above already explains why there are no buttons.
+    document.getElementById('usd-bundle-note').hidden = cur !== 'usd' || !canBuy();
     for (const [boxId, tier] of [['passes-pro', 'pro'], ['passes-max', 'max']]) {
       const box = document.getElementById(boxId);
       box.replaceChildren();
@@ -77,7 +84,7 @@
         const card=document.createElement('div');card.className='cosmetic-card'+(id===bundle?' all':'');
         const name=document.createElement('b');name.textContent=id===bundle?p.name:labels[id.slice(prefix.length)]||p.name;
         const amount=document.createElement('span');amount.className='pass-price';amount.textContent=money(p);card.append(name,amount);
-        if(canBuy()){const a=document.createElement('a');a.className='button primary small';a.href=buyLink(id);a.textContent=T('pr_buy');card.append(a)}
+        if(canBuy()&&soldOnItsOwn(id,p,bundle)){const a=document.createElement('a');a.className='button primary small';a.href=buyLink(id);a.textContent=T('pr_buy');card.append(a)}
         grid.append(card);
       }
     }
@@ -99,7 +106,7 @@
       price.className = 'pass-price';
       price.textContent = money(p);
       card.append(name, price);
-      if (canBuy()) {
+      if (canBuy() && soldOnItsOwn(id, p, 'chars_eight')) {
         const a = document.createElement('a');
         a.className = 'button primary small';
         a.href = buyLink(id);
@@ -115,7 +122,10 @@
   Promise.all([fetch('/api/config').then((r) => r.json()).catch(() => ({})), translations]).then(([c]) => {
     const sold = c && c.products ? Object.fromEntries(Object.entries(c.products).filter(([id]) => Object.hasOwn(FALLBACK, id))) : {};
     if (Object.keys(sold).length === Object.keys(FALLBACK).length) products = sold;
-    if (c.checkout?.mode === 'test') checkoutCurrencies = c.checkout.currencies;
+    // Whatever the gateway can take, in whichever mode. This once read `mode === 'test'`, so a
+    // live site fell back to rupees only: dollar visitors were told "Card payment is coming
+    // soon" and shown no Buy buttons, while /buy was taking their money perfectly well.
+    if (Array.isArray(c.checkout?.currencies)) checkoutCurrencies = c.checkout.currencies;
     render();
   });
   render();

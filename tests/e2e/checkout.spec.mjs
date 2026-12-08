@@ -176,3 +176,40 @@ liveTest('a live checkout never tells the buyer their money is not real', async 
   expect(options.currency).toBe('INR');
   expect(errors).toEqual([]);
 });
+
+liveTest('the pricing page shows every add-on, but in dollars only its bundle can be bought', async ({ page, liveSite }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  // The page picks a currency from the browser's time zone, so say which one rather than
+  // depending on where the test happens to run.
+  await page.goto(liveSite.url + '/pricing?cur=inr');
+  const filters = page.locator('#filter-grid');
+  const teal = filters.locator('.cosmetic-card', { hasText: 'Teal' }).first();
+  const allFilters = filters.locator('.cosmetic-card.all');
+
+  // In rupees UPI is one tap, so each design is worth selling on its own.
+
+  await expect(teal).toContainText('₹9');
+  await expect(teal.locator('a.button')).toHaveCount(1);
+  await expect(allFilters.locator('a.button')).toHaveCount(1);
+
+  await page.locator('.seg-btn[data-cur="usd"]').click();
+  // The item is still listed -- this page is the catalogue, and people should see what exists...
+  await expect(teal).toBeVisible();
+  await expect(teal).toContainText('$0.49');
+  // ...but buying a $0.49 design one at a time means a card number and a code from the bank,
+  // so in dollars the way in is the bundle.
+  await expect(teal.locator('a.button')).toHaveCount(0);
+  await expect(allFilters.locator('a.button')).toHaveCount(1);
+  await expect(page.locator('#usd-bundle-note')).toBeVisible();
+  await expect(page.locator('#usd-note')).toBeHidden();   // payment is not "coming soon": it works
+
+  // Characters behave the same way, and the passes are untouched: they have no bundle.
+  await expect(page.locator('.char-card').filter({ hasText: 'Bunny' }).locator('a.button')).toHaveCount(0);
+  await expect(page.locator('.char-card.all a.button')).toHaveCount(1);
+  await expect(page.locator('#passes-pro a.button').first()).toBeVisible();
+
+  await page.locator('.seg-btn[data-cur="inr"]').click();
+  await expect(teal.locator('a.button')).toHaveCount(1);
+  await expect(page.locator('#usd-bundle-note')).toBeHidden();
+  expect(errors).toEqual([]);
+});
