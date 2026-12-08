@@ -1,5 +1,14 @@
+# Cloudflare sends EVERY rule that matches a path, and a browser enforces all the
+# Content-Security-Policy headers it receives. A rule below can therefore only narrow this one,
+# never widen it: listing a host under /buy while leaving it out here blocks it anyway. That is
+# why the payment provider is allowed from here. Two things follow from the same fact:
+#   frame-src and form-action allow https: because a card payment ends at the buyer's own bank
+#   for 3-D Secure, on a host nobody can name in advance;
+#   script-src stays a named list, because that is the directive worth keeping shut.
+# Comments belong at the left margin: an indented line is read as a header, and five of them
+# once silently voided the whole /buy block.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://static.cloudflareinsights.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://checkout.razorpay.com https://*.razorpay.com; frame-src https://challenges.cloudflare.com https:; connect-src 'self' https://static.cloudflareinsights.com https://checkout.razorpay.com https://*.razorpay.com; img-src 'self' data: blob: https://*.razorpay.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' https:; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
@@ -7,13 +16,6 @@
 /uninstall
   X-Robots-Tag: noindex
 
-# /buy: Razorpay Checkout calls more hosts than api.razorpay.com -- lumberjack.razorpay.com on
-# every open, others as a payment proceeds -- so razorpay.com is allowed as a whole, there only.
-# A card payment also ends at the buyer's own bank for 3-D Secure, on a host nobody can list in
-# advance, so frame-src and form-action must not be a closed list or the payment dies last step.
-# Comments stay out of the block below: an indented line in _headers is read as a header.
-/buy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://checkout.razorpay.com https://*.razorpay.com; frame-src https:; connect-src 'self' https://static.cloudflareinsights.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com; img-src 'self' data: https://*.razorpay.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self' https:; frame-ancestors 'none'
 
 /phonk
   X-Robots-Tag: noindex

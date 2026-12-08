@@ -31,7 +31,7 @@ const allows = (sources, host) => sources.some((s) => s === host || s === 'https
   || (s.startsWith('https://*.') && host.endsWith(s.slice('https://*.'.length))));
 
 test('the buy page lets Razorpay Checkout reach every host it uses', () => {
-  const csp = policyFor('/buy');
+  const csp = policyFor('/*');
   // The one that was missing, and the one it was mistaken for.
   for (const host of ['lumberjack.razorpay.com', 'api.razorpay.com', 'checkout.razorpay.com']) {
     assert.ok(allows(csp['connect-src'], host), `connect-src blocks ${host}`);
@@ -40,7 +40,7 @@ test('the buy page lets Razorpay Checkout reach every host it uses', () => {
 });
 
 test('a card payment can still be handed to the buyer\'s bank', () => {
-  const csp = policyFor('/buy');
+  const csp = policyFor('/*');
   // 3-D Secure sends the buyer to their own bank. That host is not knowable in advance, so
   // these two must not be a closed list, or the payment dies on the last screen.
   for (const directive of ['frame-src', 'form-action']) {
@@ -49,7 +49,7 @@ test('a card payment can still be handed to the buyer\'s bank', () => {
 });
 
 test('the buy page stays shut to everything else', () => {
-  const csp = policyFor('/buy');
+  const csp = policyFor('/*');
   assert.deepEqual(csp['object-src'], ['\'none\'']);
   assert.deepEqual(csp['base-uri'], ['\'none\'']);
   assert.deepEqual(csp['frame-ancestors'], ['\'none\'']);
@@ -75,5 +75,27 @@ test('every indented line in _headers is a header, not a comment', () => {
     if (!line.trim()) continue;
     assert.doesNotMatch(line.trim(), /^#/, `_headers line ${i + 1} is a comment inside a block`);
     assert.match(line.trim(), /^[A-Za-z0-9-]+:\s*\S/, `_headers line ${i + 1} is not "Name: value"`);
+  }
+});
+
+test('no later rule tries to widen the policy, because it cannot', () => {
+  // Cloudflare sends every matching rule and the browser enforces all of them, so a path rule
+  // can only narrow what /* allows. Listing checkout.razorpay.com under /buy while leaving it
+  // out of /* blocked it anyway, and the console blamed the policy that did allow it.
+  const lines = headers.split('\n');
+  const global = policyFor('/*');
+  let route = '';
+  for (const line of lines) {
+    if (/^\S/.test(line) && !line.startsWith('#')) { route = line.trim(); continue; }
+    const m = /^\s*Content-Security-Policy:\s*(.*)$/.exec(line);
+    if (!m || route === '/*') continue;
+    for (const part of m[1].split(';')) {
+      const [name, ...sources] = part.trim().split(/\s+/);
+      if (!name || !global[name]) continue;
+      for (const source of sources) {
+        assert.ok(allows(global[name], source.replace(/^https:\/\//, '')) || global[name].includes(source),
+          `${route} allows ${source} under ${name}, but /* does not, so it is blocked anyway`);
+      }
+    }
   }
 });
