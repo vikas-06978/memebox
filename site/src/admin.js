@@ -83,9 +83,39 @@ export async function loadActivity(db) {
     approved: await count("SELECT COUNT(*) AS n FROM orders WHERE created_at >= ? AND status = 'approved'", since),
   };
   const byProduct = await safe(async () => (await db.prepare("SELECT product, COUNT(*) AS n, SUM(amount_inr) AS inr FROM orders WHERE status = 'approved' GROUP BY product ORDER BY inr DESC").all()).results, []);
+  // Card payments live in gateway_orders. This overview used to read only `orders`, the older
+  // manual-UPI table, so every Razorpay order, payment and refund counted as zero: the site
+  // looked like it had never taken a single checkout while the provider showed plenty.
+  // `amount` is in minor units and `refunded_amount` cancels it, so a fully refunded order
+  // adds nothing. Rupees and dollars are kept apart, because summing them would invent a
+  // number nobody ever earned.
+  const paidHere = "payment_id IS NOT NULL AND status <> 'pending'";
+  const gwStarted = await perDay('SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM gateway_orders WHERE created_at >= ? GROUP BY d', since);
+  const gwRupees = await perDay(`SELECT substr(fulfilled_at, 1, 10) AS d, SUM(amount - refunded_amount) / 100 AS n
+    FROM gateway_orders WHERE currency = 'INR' AND ${paidHere} AND fulfilled_at >= ? GROUP BY d`, since);
+  const gwFunnel = {
+    started: await count('SELECT COUNT(*) AS n FROM gateway_orders WHERE created_at >= ?', since),
+    paid: await count(`SELECT COUNT(*) AS n FROM gateway_orders WHERE created_at >= ? AND ${paidHere}`, since),
+    approved: await count("SELECT COUNT(*) AS n FROM gateway_orders WHERE created_at >= ? AND status = 'fulfilled'", since),
+  };
+  const gwCents = await count(`SELECT COALESCE(SUM(amount - refunded_amount), 0) AS n FROM gateway_orders
+    WHERE currency = 'USD' AND ${paidHere} AND created_at >= ?`, since);
+  const gwByProduct = await safe(async () => (await db.prepare(`SELECT product, COUNT(*) AS n,
+    SUM(CASE WHEN currency = 'INR' THEN amount - refunded_amount ELSE 0 END) / 100 AS inr,
+    SUM(CASE WHEN currency = 'USD' THEN amount - refunded_amount ELSE 0 END) AS cents
+    FROM gateway_orders WHERE ${paidHere} GROUP BY product`).all()).results, []);
+  // One list for both ways of paying, so a product that sold on both does not appear twice.
+  const sold = new Map();
+  for (const r of [...byProduct, ...gwByProduct]) {
+    const row = sold.get(r.product) || { product: r.product, n: 0, inr: 0, cents: 0 };
+    row.n += Number(r.n) || 0; row.inr += Number(r.inr) || 0; row.cents += Number(r.cents) || 0;
+    sold.set(r.product, row);
+  }
+  const byProductAll = [...sold.values()].sort((x, y) => y.n - x.n || y.inr - x.inr);
   const left = await safe(async () => await db.prepare("SELECT COALESCE(SUM(pro_seconds), 0) AS p, COALESCE(SUM(max_seconds), 0) AS m FROM licenses WHERE kind = 'paid'").first(), { p: 0, m: 0 });
   let soldPro = 0, soldMax = 0;
-  for (const r of byProduct) { const p = PRODUCTS[r.product]; if (p) { soldPro += p.proSeconds * Number(r.n); soldMax += p.maxSeconds * Number(r.n); } }
+  // Passes bought with a card count as sold too, or the "sold" figure sits below what was used.
+  for (const r of byProductAll) { const p = PRODUCTS[r.product]; if (p) { soldPro += p.proSeconds * Number(r.n); soldMax += p.maxSeconds * Number(r.n); } }
   const group = async (col) => safe(async () => (await db.prepare(`SELECT ${col} AS v, COUNT(*) AS n FROM feedback WHERE ${col} <> '' GROUP BY ${col} ORDER BY n DESC LIMIT 6`).all()).results.map((r) => [r.v, Number(r.n)]), []);
   const keys = await safe(async () => await db.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END) AS a FROM licenses WHERE status = 'active'").bind(days[DAYS - 7]).first(), { n: 0, a: 0 });
   const usageRows = await safe(async () => (await db.prepare(`SELECT feature, item, SUM(count) AS n, COUNT(DISTINCT subject) AS people
@@ -99,7 +129,12 @@ export async function loadActivity(db) {
   usageFeatures.sort((x, y) => y.n - x.n);
   const pass = await safe(async () => await db.prepare('SELECT COALESCE(SUM(billed), 0) AS billed, COUNT(*) AS sessions, COUNT(DISTINCT license_key) AS keys FROM pass_sessions').first(), { billed: 0, sessions: 0, keys: 0 });
   return {
-    days, orders, revenue, feedback, checkins, funnel, byProduct,
+    days, feedback, checkins,
+    // Both ways of paying, added together. The per-system figures stay available underneath.
+    orders: merge(orders, gwStarted), revenue: merge(revenue, gwRupees),
+    funnel: { started: funnel.started + gwFunnel.started, paid: funnel.paid + gwFunnel.paid, approved: funnel.approved + gwFunnel.approved },
+    byProduct: byProductAll, dollars: Number(gwCents || 0) / 100,
+    manual: { funnel, byProduct }, gateway: { funnel: gwFunnel },
     time: { soldPro, soldMax, leftPro: Number(left?.p || 0), leftMax: Number(left?.m || 0) },
     byVersion: await group('version'), byLang: await group('lang'),
     keys: { total: Number(keys?.n || 0), active7: Number(keys?.a || 0) },
@@ -118,6 +153,8 @@ function chart(series, label) {
   return `<div class="chartbox" data-series="${h(JSON.stringify(series))}"><div class="chart-sum"><b class="chart-total">${sum(series)}</b> <span class="muted">in the range</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${h(label)}">${bars}</svg><div class="chart-axis"><span>${h(series[0].d.slice(5))}</span><span>${h(series[series.length - 1].d.slice(5))}</span></div></div>`;
 }
 const sum = (s) => s.reduce((a, x) => a + x.n, 0);
+// Adds two day-by-day series that cover the same days, for counting manual and card orders as one.
+const merge = (a, b) => a.map((x, i) => ({ d: x.d, n: x.n + (b[i] ? b[i].n : 0) }));
 const hours = (sec) => (sec / 3600).toFixed(1);
 
 export function activitySection(a) {
@@ -129,6 +166,7 @@ export function activitySection(a) {
 <p class="muted">Revenue and passes come from billing records. Product usage appears only for people who explicitly enabled optional usage counters; it never includes call content.</p>
 <div class="tiles">
   <div class="tile"><b>₹${sum(a.revenue)}</b><span>earned</span></div>
+  ${a.dollars ? `<div class="tile"><b>$${a.dollars.toFixed(2)}</b><span>earned (card, USD)</span></div>` : ''}
   <div class="tile"><b>${a.funnel.approved}</b><span>approved orders</span></div>
   <div class="tile"><b>${a.funnel.started}</b><span>checkouts started</span></div>
   <div class="tile"><b>${pct(a.funnel.approved, a.funnel.started)}</b><span>started → approved</span></div>
@@ -140,8 +178,12 @@ export function activitySection(a) {
   <section class="card"><h2>Checkouts started per day</h2>${chart(a.orders, 'Checkouts started per day')}</section>
   <section class="card"><h2>Keys checked per day</h2>${chart(a.checkins, 'License keys that checked in per day')}<p class="muted">Each key counts on the day of its last check.</p></section>
   <section class="card"><h2>Feedback per day</h2>${chart(a.feedback, 'Feedback answers per day')}</section>
-  <section class="card"><h2>Checkout funnel</h2>${bars([['Started', a.funnel.started], ['Paid (UTR sent)', a.funnel.paid], ['Approved', a.funnel.approved]])}</section>
-  <section class="card"><h2>What sells</h2>${a.byProduct.length ? bars(a.byProduct.map((r) => [(PRODUCTS[r.product] || { name: r.product }).name + ` (₹${Number(r.inr)})`, Number(r.n)])) : '<p class="muted">No approved orders yet.</p>'}</section>
+  <section class="card"><h2>Checkout funnel</h2>${bars([['Started', a.funnel.started], ['Paid', a.funnel.paid], ['Key issued', a.funnel.approved]])}
+    <p class="muted">Card and manual UPI together. Card alone: ${a.gateway.funnel.started} started, ${a.gateway.funnel.paid} paid.</p></section>
+  <section class="card"><h2>What sells</h2>${a.byProduct.length ? bars(a.byProduct.map((r) => {
+    const money = [Number(r.inr) ? `₹${Number(r.inr)}` : '', Number(r.cents) ? `$${(Number(r.cents) / 100).toFixed(2)}` : ''].filter(Boolean).join(' + ');
+    return [(PRODUCTS[r.product] || { name: r.product }).name + (money ? ` (${money})` : ''), Number(r.n)];
+  })) : '<p class="muted">Nothing paid for yet.</p>'}</section>
   <section class="card"><h2>Pass time</h2>
     <p>Pro: <b>${hours(a.time.soldPro)} h</b> sold, <b>${hours(usedPro)} h</b> used, ${hours(a.time.leftPro)} h left</p>
     <p>Pro Max: <b>${hours(a.time.soldMax)} h</b> sold, <b>${hours(usedMax)} h</b> used, ${hours(a.time.leftMax)} h left</p>
@@ -281,7 +323,7 @@ export function dashboardPage(s, shopHtml = '', waiting = 0) {
   <label class="check"><input type="checkbox" id="auto-refresh"> every minute</label>
   <a class="button" href="/admin/packs">Music &amp; meme packs</a>
   <a class="button" href="/admin/csv">Download CSV</a>
-  <details class="admin-actions"><summary class="button">More</summary><div><a class="button" href="/admin/payments">Test gateway payments</a></div></details>
+  <details class="admin-actions"><summary class="button">More</summary><div><a class="button" href="/admin/payments">Gateway payments</a></div></details>
   <form method="post" action="/admin/logout"><button type="submit">Sign out</button></form>
 </header>
 <nav class="admin-nav" aria-label="Sections">
