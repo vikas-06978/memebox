@@ -103,7 +103,10 @@ export async function loadActivity(db) {
   const gwByProduct = await safe(async () => (await db.prepare(`SELECT product, COUNT(*) AS n,
     SUM(CASE WHEN currency = 'INR' THEN amount - refunded_amount ELSE 0 END) / 100 AS inr,
     SUM(CASE WHEN currency = 'USD' THEN amount - refunded_amount ELSE 0 END) AS cents
-    FROM gateway_orders WHERE ${paidHere} GROUP BY product`).all()).results, []);
+    FROM gateway_orders WHERE ${paidHere} AND refunded_amount < amount GROUP BY product`).all()).results, []);
+  // A fully refunded order is not a sale, so it is left out of "what sells" and counted here
+  // instead: three of them showing as sold with no money against them reads like a bug.
+  const gwRefunded = await count(`SELECT COUNT(*) AS n FROM gateway_orders WHERE ${paidHere} AND refunded_amount >= amount`);
   // One list for both ways of paying, so a product that sold on both does not appear twice.
   const sold = new Map();
   for (const r of [...byProduct, ...gwByProduct]) {
@@ -133,7 +136,7 @@ export async function loadActivity(db) {
     // Both ways of paying, added together. The per-system figures stay available underneath.
     orders: merge(orders, gwStarted), revenue: merge(revenue, gwRupees),
     funnel: { started: funnel.started + gwFunnel.started, paid: funnel.paid + gwFunnel.paid, approved: funnel.approved + gwFunnel.approved },
-    byProduct: byProductAll, dollars: Number(gwCents || 0) / 100,
+    byProduct: byProductAll, dollars: Number(gwCents || 0) / 100, refundedOrders: Number(gwRefunded || 0),
     manual: { funnel, byProduct }, gateway: { funnel: gwFunnel },
     time: { soldPro, soldMax, leftPro: Number(left?.p || 0), leftMax: Number(left?.m || 0) },
     byVersion: await group('version'), byLang: await group('lang'),
@@ -183,7 +186,7 @@ export function activitySection(a) {
   <section class="card"><h2>What sells</h2>${a.byProduct.length ? bars(a.byProduct.map((r) => {
     const money = [Number(r.inr) ? `₹${Number(r.inr)}` : '', Number(r.cents) ? `$${(Number(r.cents) / 100).toFixed(2)}` : ''].filter(Boolean).join(' + ');
     return [(PRODUCTS[r.product] || { name: r.product }).name + (money ? ` (${money})` : ''), Number(r.n)];
-  })) : '<p class="muted">Nothing paid for yet.</p>'}</section>
+  })) : '<p class="muted">Nothing paid for yet.</p>'}${a.refundedOrders ? `<p class="muted">${a.refundedOrders} fully refunded order${a.refundedOrders === 1 ? '' : 's'} left out: the money went back.</p>` : ''}</section>
   <section class="card"><h2>Pass time</h2>
     <p>Pro: <b>${hours(a.time.soldPro)} h</b> sold, <b>${hours(usedPro)} h</b> used, ${hours(a.time.leftPro)} h left</p>
     <p>Pro Max: <b>${hours(a.time.soldMax)} h</b> sold, <b>${hours(usedMax)} h</b> used, ${hours(a.time.leftMax)} h left</p>
@@ -283,7 +286,7 @@ ${notice ? `<p class="notice" role="status">${notice}</p>` : ''}
   <p class="muted">Open your bank or UPI app. Find a payment with the same amount and UTR (the note says "MemeBox" and the order code). Only then press Approve.</p>
   ${shop.waiting.length ? `<div class="table-wrap"><table><thead><tr><th>Paid at (UTC)</th><th>What</th><th>Payment</th><th></th></tr></thead><tbody>${waiting}</tbody></table></div>` : '<p class="muted">Nothing waiting.</p>'}
   <p><b>Pro users:</b> ${h(shop.proPaid)} paid · ${h(shop.proGift)} owner/gift · ${h(shop.proActive)} checked in the last 7 days · ${h(shop.pictureBuyers)} bought only picture slots</p>
-  <p class="muted">Earned so far: <b>₹${h(shop.earnedInr)}</b> from ${h(shop.paidOrders)} approved order${shop.paidOrders === 1 ? '' : 's'}.</p>
+  <p class="muted">Earned so far: <b>₹${h(shop.earnedInr)}</b>${shop.earnedUsd ? ` and <b>$${h(shop.earnedUsd.toFixed(2))}</b>` : ''} from ${h(shop.paidOrders)} paid order${shop.paidOrders === 1 ? '' : 's'}, card and UPI together, after refunds.</p>
   ${shop.recent.length ? `<details><summary>Last 20 decisions</summary><div class="table-wrap"><table><thead><tr><th>When</th><th>What</th><th>Result</th><th>UTR</th><th>Key</th></tr></thead><tbody>${recent}</tbody></table></div></details>` : ''}
 </section>
 <section class="card" id="licenses">

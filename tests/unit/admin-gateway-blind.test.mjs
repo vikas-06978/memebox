@@ -68,3 +68,24 @@ test('a product bought both ways is one row, not two', async () => {
   assert.equal(rows.length, 1, 'the product should appear once');
   assert.equal(rows[0].n, 2, 'both sales should be counted');
 });
+
+test('a fully refunded order is not counted as a sale', async () => {
+  const d = await db();
+  await gatewayOrder(d, { id: 'E1', product: 'pass_pro_30', amount: 900, status: 'refunded', refunded: 900 });
+  await gatewayOrder(d, { id: 'E2', product: 'pass_pro_60', amount: 1500 });
+  const a = await loadActivity(d);
+  assert.deepEqual(a.byProduct.map((r) => r.product), ['pass_pro_60'], 'the refunded product should not be listed as selling');
+  assert.equal(a.refundedOrders, 1);
+  assert.match(activitySection(a), /fully refunded order/);
+});
+
+test('the licenses tab reports card earnings too, not just manual UPI', async () => {
+  const { loadShop } = await import('../../site/src/shop.js');
+  const d = await db();
+  await gatewayOrder(d, { id: 'F1', amount: 900 });
+  await gatewayOrder(d, { id: 'F2', currency: 'USD', amount: 149 });
+  const shop = await loadShop(d);
+  assert.equal(shop.earnedInr, 9, 'the card rupees should be in the earnings figure');
+  assert.equal(shop.earnedUsd, 1.49);
+  assert.equal(shop.paidOrders, 2);
+});

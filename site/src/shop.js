@@ -226,10 +226,23 @@ export async function loadShop(db) {
     }
   } catch { /* the dashboard stays usable until the pass-session migration is applied */ }
   const earned = await db.prepare("SELECT COALESCE(SUM(amount_inr), 0) AS inr, COUNT(*) AS n FROM orders WHERE status = 'approved'").first();
+  // Card payments are kept in gateway_orders, so an earnings figure read from `orders` alone
+  // reports nothing for them. Net of refunds; dollars stay separate from rupees.
+  const card = await (async () => {
+    try {
+      return await db.prepare(`SELECT COUNT(*) AS n,
+        COALESCE(SUM(CASE WHEN currency = 'INR' THEN amount - refunded_amount ELSE 0 END), 0) AS inr,
+        COALESCE(SUM(CASE WHEN currency = 'USD' THEN amount - refunded_amount ELSE 0 END), 0) AS cents
+        FROM gateway_orders WHERE payment_id IS NOT NULL AND status <> 'pending'`).first();
+    } catch { return { n: 0, inr: 0, cents: 0 }; }
+  })();
   const week = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
   const count = async (where, ...args) => Number((await db.prepare(`SELECT COUNT(*) AS n FROM licenses WHERE ${where}`).bind(...args).first()).n);
   return {
-    waiting, recent, licenses, earnedInr: Number(earned.inr), paidOrders: Number(earned.n),
+    waiting, recent, licenses,
+    earnedInr: Number(earned.inr) + Math.round(Number(card.inr || 0) / 100),
+    earnedUsd: Number(card.cents || 0) / 100,
+    paidOrders: Number(earned.n) + Number(card.n || 0),
     proPaid: await count("kind = 'paid' AND unlimited = 1 AND status = 'active'"),
     proGift: await count("kind <> 'paid' AND unlimited = 1 AND status = 'active'"),
     proActive: await count("unlimited = 1 AND status = 'active' AND last_seen >= ?", week),

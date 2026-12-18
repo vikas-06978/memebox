@@ -164,7 +164,8 @@ test('order flow: create → QR link → claim with UTR → admin approves → b
   assert.equal(lic.kind, 'paid');
 
   const after = await (await call(adminPage, req('/admin', { headers: { Cookie: cookie } }))).text();
-  assert.match(after, /Earned so far: <b>₹15<\/b> from 1 approved order\./);
+  // The figure now covers card payments as well, so the sentence says which orders it counts.
+  assert.match(after, /Earned so far: <b>₹15<\/b> from 1 paid order, card and UPI together, after refunds\./);
 });
 
 test('hours top up an existing key (Pro Max too), a closed product cannot be ordered, and a used UTR can\'t be reused', async () => {
